@@ -35,12 +35,11 @@ pub host! :: fn() Ast {
 ## Set in the host's own copy of the module, so `setup` can tell it from the project's `.so` loaded alongside.
 hosting := false
 
-## Load `$LIBGODOT`, else `libgodot.so` off the library path, hand it argv and `init`, and run it until it quits.
-pub run :: fn(init: InitFunction) {
-	args := os.args()
-	hosting = true
-	os.set_env("OI_HOST", "1")
+## libgodot's two entry points, off `$LIBGODOT` through `load`.
+pub Lib :: struct { create: CreateGodot, destroy: DestroyGodot }
 
+## Load `$LIBGODOT`, else `libgodot.so` off the library path.
+pub load :: fn() Lib {
 	path := os.env("LIBGODOT") or "libgodot.so"
 	lib := unsafe dlopen(path.cstr(), 2)
 	if lib.is_null() {
@@ -49,6 +48,14 @@ pub run :: fn(init: InitFunction) {
 	}
 	create := unsafe CreateGodot.(dlsym(lib, "libgodot_create_godot_instance"))
 	destroy := unsafe DestroyGodot.(dlsym(lib, "libgodot_destroy_godot_instance"))
+	.{ create, destroy }
+}
+
+## Hand libgodot `args` and `init` and start it, for the caller to step with `iteration` until that returns true.
+pub start :: fn(init: InitFunction, args: []string, linked: ?Lib = none) godot.GodotInstance {
+	lib := linked or load()
+	hosting = true
+	os.set_env("OI_HOST", "1")
 
 	argv := unsafe malloc(ptr.size * usize.(args.len()))
 	defer unsafe free(argv)
@@ -56,15 +63,24 @@ pub run :: fn(init: InitFunction) {
 		unsafe argv.offset(i * int.(ptr.size)).write(a.cstr())
 	}
 
-	instance := create(i32.(args.len()), argv, init)
+	instance := lib.create(i32.(args.len()), argv, init)
 	if instance.is_null() {
 		os.exit(1)
 	}
 	engine := godot.GodotInstance.from_ptr(instance)
-	if engine.start() {
-		loop !engine.iteration() {}
+	if !engine.start() {
+		lib.destroy(instance)
+		os.exit(0)
 	}
-	destroy(instance)
+	engine
+}
+
+## `start` on the process argv, stepped until Godot quits.
+pub run :: fn(init: InitFunction, linked: ?Lib = none) {
+	lib := linked or load()
+	engine := start(init, os.args(), lib)
+	loop !engine.iteration() {}
+	lib.destroy(engine.object)
 }
 
 ## `godot.setup`, except in the project's `.so` loaded under a host, which registers nothing and leaves the classes to it.

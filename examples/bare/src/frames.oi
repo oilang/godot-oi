@@ -1,0 +1,14 @@
+with use godot
+use godot.libgodot
+
+test! "process runs once a frame" {
+	args := ["oi" "--headless" "--path" "examples/bare" "--fixed-fps" "60"]
+	engine := libgodot.start(godot_oi_init, args)
+	loop _ in ..10 do engine.iteration()
+
+	main := Engine.singleton().get_main_loop() or panic!("no main loop")
+	tree := SceneTree.cast(Object.from_ptr(main.object)) or panic!("not a SceneTree")
+	found := tree.get_root().get_node("main/OiNode") or panic!("no main/OiNode")
+	node := OiNode.(Variant.(found))
+	assert! node.frames == 10
+}

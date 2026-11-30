@@ -17,9 +17,12 @@ run name: (build name)
 	@test -f examples/{{name}}/.godot/extension_list.cfg || just import {{name}}
 	godot --headless --path examples/{{name}} --quit
 
-# build an example opted into `libgodot.host!()` as an executable running Godot off $LIBGODOT, then run it headless
-host name: (build name)
+# build an example opted into `libgodot.host!()` as an executable at lib/oi, which runs Godot off $LIBGODOT
+exe name: (build name)
 	{{oi}} build examples/{{name}}/src -o examples/{{name}}/lib/oi
+
+# run an example's host executable headless
+host name: (exe name)
 	examples/{{name}}/lib/oi --headless --path examples/{{name}} --quit
 
 # let the editor register the extension
@@ -27,16 +30,19 @@ import name: (build name)
 	godot --headless --path examples/{{name}} --import
 
 # open an example in the editor
-edit name: (build name)
-	godot --editor --path examples/{{name}}
+# pass `host` to run the editor as the host executable, whose Run respawns the host, without hot reload of its classes
+edit name mode="": (build name)
+	if [ "{{mode}}" = host ]; then just exe {{name}} && examples/{{name}}/lib/oi --editor --path examples/{{name}}; \
+	else godot --editor --path examples/{{name}}; fi
 
 # diff an example's smoke output, then editor.gd's stdout under the editor, against its expected.txt
-# pass `host` to diff the same through `just host` (needs $LIBGODOT)
+# pass `host` to diff the same through `just host`, then run its frame-stepped `test!`s (needs $LIBGODOT)
 test name mode="":
 	{ just run {{name}}; godot --headless --editor --path examples/{{name}} -s res://editor.gd 2>/dev/null; } 2>&1 | just _expect {{name}}
 	if [ "{{mode}}" = host ]; then \
 		{ just host {{name}}; examples/{{name}}/lib/oi --headless --editor --path examples/{{name}} -s res://editor.gd 2>/dev/null; } 2>&1 \
 			| just _expect {{name}}; \
+		{{oi}} test examples/{{name}}/src; \
 	fi
 
 # keep stdin's oi:/gd:/WARNING: lines minus `oi: process` and diff them against an example's expected.txt
