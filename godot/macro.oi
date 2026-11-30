@@ -12,13 +12,15 @@ pub class! :: fn(input: Ast) Ast {
 	class_name := path[path.len() - 1]
 
 	parent := if input.kind.str() == "struct" do parent_of(items) else do ""
+	dd := `godot.doc_default`
+
 	if parent != "" {
 		reg := ident(name + "_register")
 		on := ident(name + "_onready")
 		tool := noted(input, "tool")
 		xml := ident("{name}_xml")
 		props: []Ast
-		members := ""
+		members := `""`
 		ons: []Ast
 
 		loop f in items {
@@ -58,7 +60,9 @@ pub class! :: fn(input: Ast) Ast {
 
 				gt := gtype(st)
 				sdoc := doc(sub)
-				members += """<member name="{sname}" type="{gt}" setter="set_{sname}" getter="get_{sname}">{sdoc}</member>"""
+				open := """<member name="{sname}" type="{gt}" setter="set_{sname}" getter="get_{sname}\""""
+				close := """>{sdoc}</member>"""
+				members = `%members + %open + %{default_xml(st, sub, dd)} + %close`
 
 				# an embed's own group opens before its first field's
 				groups: []Ast
@@ -87,11 +91,11 @@ pub class! :: fn(input: Ast) Ast {
 		brief := paras[0]
 		rest := paras[1..].join("\n\n")
 		head := """<class name="{class_name}" inherits="{parent}"><brief_description>{brief}</brief_description>"""
-		head += "<description>{rest}</description><members>{members}</members>"
+		head += "<description>{rest}</description><members>"
 
 		`@class %input
 		## The class's doc XML up to its methods, which the fill's `_help` appends.
-		%xml :: fn() string do %head
+		%xml :: fn() string do %head + %members + "</members>"
 
 		## A copy of the payload behind a class arg.
 		%n : From[godot.Variant] < { from :: fn(v: godot.Variant) %n do unsafe %n.(godot.payload(godot.instance(v))) }
@@ -118,8 +122,8 @@ pub class! :: fn(input: Ast) Ast {
 		on := ident("{name}_onready")
 		xml := ident("{name}_xml")
 		help := ident("{name}_help")
-		mdocs := ""
-		sdocs := ""
+		mdocs := `""`
+		sdocs := `""`
 		fields := def(n).items
 		up := parent_of(fields)
 		wired := false
@@ -135,6 +139,7 @@ pub class! :: fn(input: Ast) Ast {
 		notify := `ptr.(0)`
 		show := `ptr.(0)`
 		consts: []Ast
+		cdocs := `""`
 
 		loop it in items {
 			if noted(it, "hidden") do continue
@@ -143,6 +148,8 @@ pub class! :: fn(input: Ast) Ast {
 			if noted(it, "constant") {
 				c := it.name
 				consts << `godot.gd.constant(%class_name, "", %fname, i64.(%n.%c), false)`
+				cd := doc(it)
+				cdocs = `%cdocs + godot.doc_constant(%fname, i64.(%n.%c), "", false, %cd)`
 				continue
 			}
 
@@ -153,9 +160,11 @@ pub class! :: fn(input: Ast) Ast {
 					`godot.slot(%aname, %ty)`
 				}
 				signals << `godot.sig(%fname, [%{..sslots}])`
-				ps := params_xml(it)
+				ps := params_xml(it, dd)
 				sd := doc(it)
-				sdocs += """<signal name="{fname}">{ps}<description>{sd}</description></signal>"""
+				open := """<signal name="{fname}">"""
+				close := """<description>{sd}</description></signal>"""
+				sdocs = `%sdocs + %open + %ps + %close`
 				continue
 			}
 
@@ -208,10 +217,7 @@ pub class! :: fn(input: Ast) Ast {
 					ty := parse("." + vtype(at))
 					argv << `godot.arg[%at](args, %i)`
 
-					dflt := loop d in a.items do `godot.Variant.({
-						x: %at = %d
-						x
-					})`
+					dflt := loop d in a.items do `godot.Variant.(%{typed(at, d)})`
 					slots << `godot.slot(%aname, %ty, %{..dflt})`
 				}
 			}
@@ -229,16 +235,20 @@ pub class! :: fn(input: Ast) Ast {
 				rt := if void do `none` else do parse("." + vtype(it.typ))
 				methods << `godot.method(%fname, %cb, [%{..slots}], %rt, %static)`
 				gt := if void do "void" else do gtype(it.typ)
-				ps := params_xml(it)
+				ps := params_xml(it, dd)
 				md := doc(it)
 
 				q := if static do """ qualifiers="static\"""" else do ""
-				rest := """<return type="{gt}" />{ps}<description>{md}</description></method>"""
-				mdocs += """<method name="{fname}"{q}>{rest}"""
+				ret := """<return type="{gt}" />"""
+				desc := """<description>{md}</description></method>"""
+				rest := `%ret + %ps + %desc`
+				open := """<method name="{fname}"{q}>"""
+				mdocs = `%mdocs + %open + %rest`
 
 				if scripted {
 					methods << `godot.script_virtual(%vname, [%{..slots}], %rt)`
-					mdocs += """<method name="{vname}" qualifiers="virtual">{rest}"""
+					vopen := """<method name="{vname}" qualifiers="virtual">"""
+					mdocs = `%mdocs + %vopen + %rest`
 					o := ident(vname)
 					names := loop a in args_of(it) do ident(a.name.str())
 					c := `self.call(%vname, %{..names})`
@@ -271,10 +281,9 @@ pub class! :: fn(input: Ast) Ast {
 				up := v.str().upper()
 				value := if bits do `1 << i64.(%en.%v)` else do `i64.(%en.%v)`
 				consts << `godot.gd.constant(%class_name, %group, %up, %value, %bits)`
+				cdocs = `%cdocs + godot.doc_constant(%up, %value, %group, %bits, "")`
 			}
 		}
-
-		tail := "<methods>{mdocs}</methods><signals>{sdocs}</signals></class>"
 
 		`%input
 		%n :< {
@@ -285,7 +294,8 @@ pub class! :: fn(input: Ast) Ast {
 			%{..consts}
 		}
 		%help :: fn() {
-			godot.help(%xml() + %tail)
+			signals := "</methods><signals>" + %sdocs + "</signals><constants>"
+			godot.help(%xml() + "<methods>" + %mdocs + signals + %cdocs + "</constants></class>")
 		}`
 	}
 }
@@ -427,14 +437,30 @@ links :: fn(s: string) out: string {
 	return
 }
 
-## The `<param>` entries of a method or signal.
-pub params_xml :: fn(f: Ast) out: string {
+## The `<param>` entries of a method or signal, as a string expression.
+pub params_xml :: fn(f: Ast, dd: Ast) Ast {
+	out := `""`
 	loop a, i in args_of(f) {
 		name := a.name.str()
 		ty := gtype(a.typ)
-		out += """<param index="{i}" name="{name}" type="{ty}" />"""
+		open := """<param index="{i}" name="{name}" type="{ty}\""""
+		out = `%out + %open + %{default_xml(a.typ, a, dd)} + " />"`
 	}
-	return
+	out
+}
+
+## A field's or param's ` default="..."` attribute through `dd`.
+default_xml :: fn(t: Ast, item: Ast, dd: Ast) Ast {
+	if item.items.len() == 0 do return `""`
+	`%dd(%{typed(t, item.items[0])})`
+}
+
+## Default `d` as a `t`, so a bare literal takes the declared type.
+typed :: fn(t: Ast, d: Ast) Ast {
+	`{
+		x: %t = %d
+		x
+	}`
 }
 
 ## A fn's params past its `self`, all of them for a static one.

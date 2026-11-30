@@ -18,6 +18,7 @@ Stats :: struct { armor: i64 = 2, reach: float = 1.5 @gd.subgroup.{ "Range", "re
 
 @gd.class!
 OiNode2D :< {
+	## Caps `hp`.
 	@gd.constant
 	MAX_HP :: 9
 

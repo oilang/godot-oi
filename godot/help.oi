@@ -4,3 +4,15 @@ module godot
 pub help :: fn(xml: string) {
 	unsafe EditorHelp.(gd.proc("editor_help_load_xml_from_utf8_chars_and_len"))(xml.ptr, i64.(xml.len()))
 }
+
+## A `<constant>` entry, of enum `group` unless that is empty, its value only known at runtime.
+pub doc_constant :: fn(name: string, value: i64, group: string, bits: bool, text: string) string {
+	of := if group == "" do "" else do """ enum="{group}" is_bitfield="{bits}\""""
+	"""<constant name="{name}" value="{value}"{of}>{text}</constant>"""
+}
+
+## A ` default="..."` attribute, `v` written the way Godot's own docs write it.
+pub doc_default :: fn(v: Variant) string {
+	s := "{var_to_str(v)}".replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+	""" default="{s}\""""
+}
