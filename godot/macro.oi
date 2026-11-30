@@ -15,7 +15,6 @@ pub class! :: fn(input: Ast) Ast {
 	if parent != "" {
 		reg := ident(name + "_register")
 		on := ident(name + "_onready")
-		edit := gensym("edit")
 		tool := noted(input, "tool")
 		xml := ident("{name}_xml")
 		props: []Ast
@@ -30,9 +29,7 @@ pub class! :: fn(input: Ast) Ast {
 				path = p.str()
 			}
 			if path != "" {
-				ons << `unsafe %n.(godot.payload(inst)).%edit(fn(mut x: %n) () {
-					x.%fd = %ty.from_ptr(godot.node_at(inst, %path))
-				})`
+				ons << `unsafe %n.(godot.payload(inst)).%fd = %ty.from_ptr(godot.node_at(inst, %path))`
 			}
 			if !noted(f, "export") do continue
 
@@ -80,7 +77,7 @@ pub class! :: fn(input: Ast) Ast {
 				props << `godot.property(%sname, %t, fn(%{..params}) {
 					godot.ret(ret, godot.Variant.(unsafe %n.(godot.payload(inst)).%sd))
 				}, fn(%{..params}) {
-					unsafe %n.(godot.payload(inst)).%edit(fn(mut x: %n) () { x.%sd = godot.arg[%st](args, 0) })
+					unsafe %n.(godot.payload(inst)).%sd = godot.arg[%st](args, 0)
 				}, true, %{..hint}, groups = [%{..groups}])`
 			}
 		}
@@ -96,11 +93,6 @@ pub class! :: fn(input: Ast) Ast {
 		## The class's doc XML up to its methods, which the fill's `_help` appends.
 		%xml :: fn() string do %head
 
-		%n :< {
-			## Run `f` on the payload in place, since a view field write as a fn tail yields the field.
-			%edit :: fn(mut self; f: fn(mut x: %n)) { f(mut self) }
-		}
-
 		## A copy of the payload behind a class arg.
 		%n : From[godot.Variant] < { from :: fn(v: godot.Variant) %n do unsafe %n.(godot.payload(godot.instance(v))) }
 		%on :: fn(inst: ptr) {
@@ -112,11 +104,11 @@ pub class! :: fn(input: Ast) Ast {
 			godot.gd.register(%class_name, %parent, %n.size, %tool, virtuals, methods, props, signals, fn(%{params[0]}) {
 				p := godot.payload(inst)
 				unsafe p.write(%n.{})
-				unsafe %n.(p).%edit(fn(mut x: %n) () { x.object = godot.object(inst) })
+				unsafe %n.(p).object = godot.object(inst)
 			}, %on, fn(%{params[0]}) {
 				p := godot.payload(inst)
 				# the parent handle is borrowed, so a RefCounted one must not unreference itself mid-free
-				unsafe %n.(p).%edit(fn(mut x: %n) () { x.object = ptr.(0) })
+				unsafe %n.(p).object = ptr.(0)
 				godot.dispose(unsafe %n.(p))
 			}, notify, show)
 		}`

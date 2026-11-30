@@ -38,8 +38,6 @@ hosting := false
 ## Load `$LIBGODOT`, else `libgodot.so` off the library path, hand it argv and `init`, and run it until it quits.
 pub run :: fn(init: InitFunction) {
 	args := os.args()
-	# shortcut: a `--lib` build runs `main` at load with no args, so this is the `.so`, drop once oi skips `main` there
-	if args.len() == 0 { return }
 	hosting = true
 	os.set_env("OI_HOST", "1")
 
