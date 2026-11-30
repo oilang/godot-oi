@@ -13,6 +13,7 @@ OiNode :: struct {
 	frames: u64 @export,
 	speed: f64 = 1.0 @export.{ .range, "0,10,0.5" },
 	scene: PackedScene @export,
+	taken: i64,
 }
 
 ## How an `OiNode` moves.
@@ -139,5 +140,8 @@ OiNode :< {
 	scaled :: fn(self; x: i64, by: i64 = 10) i64 { x * by }
 
 	@func.{ virtual = true }
-	_damage :: fn(self; hit: i64) i64 { hit * 2 }
+	_damage :: fn(mut self; hit: i64) i64 {
+		self.taken += hit
+		hit * 2
+	}
 }

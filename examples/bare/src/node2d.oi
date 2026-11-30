@@ -18,6 +18,9 @@ Stats :: struct { armor: i64 = 2, reach: float = 1.5 @gd.subgroup.{ "Range", "re
 
 @gd.class!
 OiNode2D :< {
+	@gd.constant
+	MAX_HP :: 9
+
 	ready :: fn(mut self) {
 		print("oi: ready 2d")
 		sp := self.sprite.get_position()

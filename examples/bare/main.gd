@@ -34,7 +34,7 @@ func _ready() -> void:
 	print("gd: has_method tag ", ClassDB.class_has_method("OiNode", "tag"))
 
 	var bits = ClassDB.is_class_enum_bitfield("OiNode2D", "Layers")
-	print("gd: enum ", OiNode.Mode.FAST, " ", OiNode.SLOW, " ", OiNode2D.Layers.WATER, " ", bits)
+	print("gd: enum ", OiNode.Mode.FAST, " ", OiNode.SLOW, " ", OiNode2D.Layers.WATER, " ", bits, " ", OiNode2D.MAX_HP)
 	print("gd: has_signal ", ClassDB.class_has_signal("OiNode2D", "hit"))
 
 	$OiNode2D.hit.connect(

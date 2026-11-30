@@ -11,7 +11,7 @@ pub class! :: fn(input: Ast) Ast {
 	path := name.split("::")
 	class_name := path[path.len() - 1]
 
-	parent := parent_of(items)
+	parent := if input.kind.str() == "struct" do parent_of(items) else do ""
 	if parent != "" {
 		reg := ident(name + "_register")
 		on := ident(name + "_onready")
@@ -134,9 +134,18 @@ pub class! :: fn(input: Ast) Ast {
 		has_ready := false
 		notify := `ptr.(0)`
 		show := `ptr.(0)`
+		consts: []Ast
+
 		loop it in items {
 			if noted(it, "hidden") do continue
+
 			fname := it.name.str()
+			if noted(it, "constant") {
+				c := it.name
+				consts << `godot.gd.constant(%class_name, "", %fname, i64.(%n.%c), false)`
+				continue
+			}
+
 			if noted(it, "signal") {
 				sslots := loop a in args_of(it) {
 					aname := a.name.str()
@@ -149,6 +158,7 @@ pub class! :: fn(input: Ast) Ast {
 				sdocs += """<signal name="{fname}">{ps}<description>{sd}</description></signal>"""
 				continue
 			}
+
 			virtual := !noted(it, "func")
 
 			# `_notification` and `_to_string` are Object's own callbacks, not virtuals
@@ -234,8 +244,7 @@ pub class! :: fn(input: Ast) Ast {
 					c := `self.call(%vname, %{..names})`
 					r := if void do `_ := %c` else do `godot.unbox[%{it.typ}](%c)`
 
-					# `has_method` sees a script's `_x` but not the bare virtual, and `_x` takes a plain `self`
-					# since a spliced `mut self` loses its `mut` upstream
+					# `has_method` sees a script's `_x` but not the bare virtual
 					dispatch << `%m :: fn(%{..it.items}) %{it.typ} {
 						if !self.has_method(%vname) do return self.%o(%{..names})
 						%r
@@ -251,7 +260,6 @@ pub class! :: fn(input: Ast) Ast {
 		}
 		require_all(name, up, done)
 
-		consts: []Ast
 		loop e in defs(constant) {
 			args := note(e, "constant")
 			mine := args.any { $.kind.str() == "string" && $.str() == class_name }
