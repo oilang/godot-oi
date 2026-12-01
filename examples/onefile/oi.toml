@@ -1,0 +1,5 @@
+name = "onefile"
+root = "src"
+
+[deps]
+godot = { path = "../.." }

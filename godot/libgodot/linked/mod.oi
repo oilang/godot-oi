@@ -1,0 +1,18 @@
+module linked
+
+## Godot linked into the executable, opted into with `linked.host!()`, from a `library_type=static_library` build
+## merged into one `libgodot.a`, found in the game's root, on `$OI_PATH`, or in `$OI_HOME/lib`.
+
+use godot
+use godot.libgodot
+
+## `libgodot.host!` over the linked-in Godot, so `oi build` makes one executable of the engine and the game.
+pub host! :: fn() Ast {
+	create := ident("libgodot_create_godot_instance")
+	destroy := ident("libgodot_destroy_godot_instance")
+	`godot.init_with!(libgodot.setup)
+
+	main :: fn() {
+		libgodot.run(godot_oi_init, unsafe libgodot.Lib.{ %create, %destroy })
+	}`
+}

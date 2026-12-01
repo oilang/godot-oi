@@ -9,3 +9,4 @@ api_*
 # gen
 *.so
 examples/*/lib/oi
+*.a

@@ -15,10 +15,10 @@ free : fn(p: ptr) : foreign
 pub InitFunction :: @c fn(get_proc: godot.GetProc, library: ptr, out: ptr) bool
 
 ## libgodot_create_godot_instance
-CreateGodot :: @c fn(argc: i32, argv: ptr, init: InitFunction) ptr
+pub CreateGodot :: @c fn(argc: i32, argv: ptr, init: InitFunction) ptr
 
 ## libgodot_destroy_godot_instance
-DestroyGodot :: @c fn(instance: ptr)
+pub DestroyGodot :: @c fn(instance: ptr)
 
 ## GDExtensionInitialization, what a standing-down `setup` hands back.
 @c Init :: struct { minimum_level: i32, userdata: ptr, initialize: godot.Callback, deinitialize: godot.Callback }
@@ -36,7 +36,7 @@ pub host! :: fn() Ast {
 hosting := false
 
 ## libgodot's two entry points, off `$LIBGODOT` through `load`.
-pub Lib :: struct { create: CreateGodot, destroy: DestroyGodot }
+pub Lib :: struct { pub create: CreateGodot, pub destroy: DestroyGodot }
 
 ## Load `$LIBGODOT`, else `libgodot.so` off the library path.
 pub load :: fn() Lib {

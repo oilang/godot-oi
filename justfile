@@ -25,6 +25,18 @@ exe name: (build name)
 host name: (exe name)
 	examples/{{name}}/lib/oi --headless --path examples/{{name}} --quit
 
+# merge $LIBGODOT_A, a `library_type=static_library` libgodot, and the module archives scons left in its obj/ into the example's lib/libgodot.a
+archive name:
+	mkdir -p examples/{{name}}/lib && rm -f examples/{{name}}/lib/libgodot.a
+	find "$(dirname "$LIBGODOT_A")/obj" -name "*$(basename "$LIBGODOT_A" | sed 's/^libgodot//')" \
+		| xargs llvm-ar qcL examples/{{name}}/lib/libgodot.a "$LIBGODOT_A"
+
+# build an example opted into `linked.host!()` as one executable at lib/oi with Godot linked in, then diff a headless run against its expected.txt
+linked name:
+	@test -f examples/{{name}}/lib/libgodot.a || just archive {{name}}
+	OI_PATH=examples/{{name}}/lib {{oi}} build examples/{{name}}/src -o examples/{{name}}/lib/oi
+	examples/{{name}}/lib/oi --headless --path examples/{{name}} --quit 2>&1 | just _expect {{name}}
+
 # let the editor register the extension
 import name: (build name)
 	godot --headless --path examples/{{name}} --import
