@@ -19,7 +19,7 @@ RefCounted : Drop, Copy < {
 
 	copy :: fn(mut self) {
 		if !self.object.is_null() {
-			_ := self.reference()
+			self.reference()
 		}
 	}
 }

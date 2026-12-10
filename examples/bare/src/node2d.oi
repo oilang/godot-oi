@@ -38,7 +38,7 @@ OiNode2D :< {
 		static := gd.PortableCompressedTexture2D.is_keeping_all_compressed_buffers()
 		print("oi: is_a {same} cast {yes} {no} static {static}")
 		entered := self.child_entered_tree()
-		_ := entered.connect(gd.Callable.of(fn(args: []gd.Variant) {
+		entered.connect(gd.Callable.of(fn(args: []gd.Variant) {
 			who := gd.Node.(args[0])
 			print("oi: entered {who.get_name()}")
 		}))

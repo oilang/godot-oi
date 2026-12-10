@@ -13,14 +13,14 @@ pub Type :: enum {
 }
 
 ## Variant in extension_api.json builtin_class_sizes
-VARIANT_SIZE :: 24
+VARIANT_SIZE: usize : 24
 
 ## String in extension_api.json builtin_class_sizes
-STRING_SIZE :: 8
+STRING_SIZE: usize : 8
 
 ## GDExtensionVariantPtr, owning the heap bytes behind `at`, a nil one by default.
 ## Not `@c`, so `Variant.(cell)` views a slot Godot owns, read from the cell holding its address, without owning it.
-pub Variant :: struct { pub at: ptr = unsafe calloc(1, usize.(VARIANT_SIZE)) }
+pub Variant :: struct { pub at: ptr = unsafe calloc(1, VARIANT_SIZE) }
 
 Variant : Drop, Copy < {
 	drop :: fn(mut self) { gd.release(self.at) }
@@ -47,7 +47,7 @@ Godot :< {
 
 	## A raw copy of the `Variant` at `at`.
 	dup :: fn(self; at: ptr) ptr {
-		d := unsafe malloc(usize.(VARIANT_SIZE))
+		d := unsafe malloc(VARIANT_SIZE)
 		self.variant_copy(d, at)
 		d
 	}
@@ -151,7 +151,7 @@ Variant :< {
 	}
 
 	pub string :: fn(self) string {
-		str := unsafe malloc(usize.(STRING_SIZE))
+		str := unsafe malloc(STRING_SIZE)
 		defer unsafe free(str)
 
 		gd.to_type(.string, self, str)
@@ -199,7 +199,7 @@ Variant :< {
 	}
 
 	pub set_string :: fn(self; s: string) {
-		str := unsafe malloc(usize.(STRING_SIZE))
+		str := unsafe malloc(STRING_SIZE)
 		defer unsafe free(str)
 
 		gd.new_string(str, s.ptr, i64.(s.len()))

@@ -532,7 +532,7 @@ members :: fn(c: Class) fns: []string {
 
 	if name != "Object" {
 		cast := if refcounted[name] {
-			[ "r_ := {name}.from_ptr(o.object)", "_ := r_.init_ref()", "rv := ?{name}.(r_)", "rv" ]
+			[ "r_ := {name}.from_ptr(o.object)", "r_.init_ref()", "rv := ?{name}.(r_)", "rv" ]
 		} else do [ "{name}.from_ptr(o.object)" ]
 		fns << """
 				pub cast :: fn(o: Object) ?{name} {{
@@ -594,7 +594,7 @@ conv :: fn(name: string, vt: string, size: int, obj: bool, refc: bool) []string 
 		{name} : GodotClass < {{
 			adopt :: fn(p: ptr) {name} {{
 				r_ := {name}.from_ptr(p)
-				_ := r_.init_ref()
+				r_.init_ref()
 				r_
 			}}
 		}}

@@ -2,17 +2,12 @@ module main
 
 ## Writes `godot/api_*` from `godot/extension_api.json`.
 
-fopen : fn(path: cstr, mode: cstr) ptr : foreign
-fputs : fn(s: cstr, stream: ptr) i32 : foreign
-fclose : fn(stream: ptr) i32 : foreign
-system : fn(cmd: cstr) i32 : foreign
+use fs
 
 out :: "godot"
 
 emit :: fn(path: string, body: string) {
-	f := unsafe fopen(path.cstr(), "w".cstr())
-	_ := unsafe fputs(body.cstr(), f)
-	if unsafe fclose(f) != 0 do print("gen: cannot write {path}")
+	fs.write(path, body) or print("gen: cannot write {path}")
 }
 
 ## A `godot/` source file, its blocks a blank line apart.
@@ -22,7 +17,11 @@ source :: fn(blocks: []string) string {
 
 main :: fn() {
 	api := load("godot/extension_api.json")
-	_ := unsafe system(("rm -f {out}/api_*").cstr())
+	loop f in fs.list(out) or [] {
+		if f.starts_with("api_") {
+			fs.remove("{out}/{f}") or panic!("gen: cannot remove {out}/{f}")
+		}
+	}
 	prepare(api)
 	counts := [ enums(api) constants(api) structs(api) builtins(api) classes(api) singletons(api) ]
 	counts << utility(api)

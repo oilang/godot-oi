@@ -432,7 +432,7 @@ Godot :< {
 	## Open `g` on `class` for the properties registered after it.
 	group :: fn(self; class: ptr, g: Group) {
 		at := loop s in [g.name, g.prefix] {
-			str := unsafe malloc(usize.(STRING_SIZE))
+			str := unsafe malloc(STRING_SIZE)
 			self.new_string(str, s.ptr, i64.(s.len()))
 			str
 		}
@@ -492,7 +492,7 @@ Godot :< {
 	}
 
 	slot_info :: fn(self; s: Slot, hint: PropertyHint = .none_, hint_string: string = "") PropertyInfo {
-		hs := unsafe malloc(usize.(STRING_SIZE))
+		hs := unsafe malloc(STRING_SIZE)
 		self.new_string(hs, hint_string.ptr, i64.(hint_string.len()))
 		usage := if s.type == .nil { USAGE_VARIANT } else { USAGE_DEFAULT }
 		PropertyInfo.{
@@ -638,7 +638,7 @@ ptrcall_method :: fn(userdata: ptr, inst: ptr, args: ptr, ret: ptr) {
 	boxed := unsafe malloc(ptr.size * usize.(n + 1))
 	loop t, i in types {
 		raw := if i < n { unsafe cell(args, i).read[ptr]() } else { ret }
-		unsafe cell(boxed, i).write(if t == .nil { raw } else { unsafe calloc(1, usize.(VARIANT_SIZE)) })
+		unsafe cell(boxed, i).write(if t == .nil { raw } else { unsafe calloc(1, VARIANT_SIZE) })
 		if t != .nil && i < n do gd.from_type(t, unsafe Variant.(cell(boxed, i)), raw)
 	}
 	on_method := unsafe OnMethod.(b.call)

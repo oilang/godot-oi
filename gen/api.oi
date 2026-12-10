@@ -46,7 +46,7 @@ enum_block :: fn(label, name, owner: string; values: []Const, bitfield: bool) []
 			continue
 		}
 		if n in seen {
-			aliases << "\tpub {vn} :: fn() {name} {{ {name}.{enum_values[key]} }}"
+			aliases << "\tpub {vn} :: {name}.{enum_values[key]}"
 			continue
 		}
 
@@ -54,7 +54,7 @@ enum_block :: fn(label, name, owner: string; values: []Const, bitfield: bool) []
 		bit := 0
 		loop bitfield && 1 << bit < m do bit += 1
 		discriminant := if bitfield do "{bit}" else do n
-		line := doc(v, "\t# ") + "\t{vn} = {discriminant}"
+		line := doc(v, "\t## ") + "\t{vn} = {discriminant}"
 		if bitfield {
 			loop bits.len() <= bit do bits << ""
 			bits[bit] = line

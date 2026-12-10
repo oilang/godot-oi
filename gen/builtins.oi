@@ -124,7 +124,7 @@ collection :: fn(name: string, methods: []Method) []string {
 
 				got := if elem == "String" do "self.get(i).str()" else do "self.get(i)"
 				fill := if name == "Array" do "loop x in xs do s.push_back(x)" else do [
-					"_ := s.resize(i64.(xs.len()))",
+					"s.resize(i64.(xs.len()))",
 					"base := s.bytes()",
 					"""at := unsafe OperatorIndex.(gd.proc("{vtype(name)}_operator_index"))""",
 					"loop x, i in xs do unsafe at(base, i64.(i)).write({elem}.(x))",

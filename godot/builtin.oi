@@ -152,27 +152,22 @@ pub equal :: fn(type: Type, left: ptr, right: ptr) bool {
 pub Fn :: fn(args: []Variant)
 
 ## The boxed fns, indexed by the slot handed to Godot as `callable_userdata`.
-Registry :: struct { fns: []?Fn }
-registry := Registry.{}
+callables: []?Fn = []
 
 box :: fn(f: Fn) int {
-	fns := registry.fns
-	loop i in ..fns.len() {
-		if fns[i] is .none {
-			fns[i] = f
-			registry.fns = fns
+	loop i in ..callables.len() {
+		if callables[i] is .none {
+			callables[i] = f
 			return i
 		}
 	}
-	fns << f
-	registry.fns = fns
-	fns.len() - 1
+	callables << f
+	callables.len() - 1
 }
 
 callable_call :: fn(userdata: ptr, args: ptr, argc: i64, ret: ptr, err: ptr) {
 	unsafe err.write(CallError.{ 0, 0, 0 })
-	fns := registry.fns
-	f := fns[int.(userdata.0)] or do return
+	f := callables[int.(userdata.0)] or do return
 	all: []Variant = []
 	loop i in ..int.(argc) {
 		all << arg[Variant](args, i)
@@ -181,9 +176,7 @@ callable_call :: fn(userdata: ptr, args: ptr, argc: i64, ret: ptr, err: ptr) {
 }
 
 callable_free :: fn(userdata: ptr) {
-	fns := registry.fns
-	fns[int.(userdata.0)] = none
-	registry.fns = fns
+	callables[int.(userdata.0)] = none
 }
 
 Callable :< {
@@ -224,7 +217,7 @@ String :< {
 		buf := unsafe malloc(usize.(n))
 		defer unsafe free(buf)
 
-		_ := gd.string_utf8(b, buf, n)
+		gd.string_utf8(b, buf, n)
 		unsafe buf.string(int.(n))
 	}
 }
