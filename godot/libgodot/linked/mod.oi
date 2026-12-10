@@ -6,13 +6,21 @@ module linked
 use godot
 use godot.libgodot
 
+@link.{"godot"} @link.{"stdc++"} @link.{"atomic"}
+libgodot_create_godot_instance : fn(argc: i32, argv: ptr, init: libgodot.InitFunction) ptr : foreign
+@link.{"godot"}
+libgodot_destroy_godot_instance : fn(instance: ptr) : foreign
+
+## libgodot's entry points as linked in.
+pub lib :: fn() libgodot.Lib {
+	unsafe .{ libgodot_create_godot_instance, libgodot_destroy_godot_instance }
+}
+
 ## `libgodot.host!` over the linked-in Godot, so `oi build` makes one executable of the engine and the game.
 pub host! :: fn() Ast {
-	create := ident("libgodot_create_godot_instance")
-	destroy := ident("libgodot_destroy_godot_instance")
 	`godot.init_with!(libgodot.setup)
 
 	main :: fn() {
-		libgodot.run(godot_oi_init, unsafe libgodot.Lib.{ %create, %destroy })
+		libgodot.run(godot_oi_init, linked.lib())
 	}`
 }

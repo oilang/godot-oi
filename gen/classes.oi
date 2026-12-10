@@ -134,8 +134,8 @@ zeroish :: fn(d: string) bool {
 ## An api `String` / `StringName` / `NodePath` default as an Oi string literal.
 str_default :: fn(d: string) string {
 	lit := match {
-		d.starts_with("&\"") => { d[1..d.len()] },
-		d.starts_with("NodePath(\"") => { d[9..d.len() - 1] },
+		d.starts_with("&\"") => { d[1..] },
+		d.starts_with("NodePath(\"") => { d[9..-1] },
 		d.starts_with("\"") => { d },
 		_ => { "" }
 	}
@@ -516,8 +516,7 @@ accessors :: fn(c: Class, used: []string) fns: []string {
 
 		names << sfn
 		accs += 1
-		one: []Arg
-		one << ss.args[ss.args.len() - 1]
+		one := ss.args[-1..]
 		lead := if idx != "" do "{idx}, "
 		st := safe(sname, hooks)
 		ps := params(one, "self")

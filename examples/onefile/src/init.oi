@@ -1,11 +1,5 @@
 with use godot
-use godot.libgodot
 use godot.libgodot.linked
-
-@link.{"godot"} @link.{"stdc++"} @link.{"atomic"}
-libgodot_create_godot_instance : fn(argc: i32, argv: ptr, init: libgodot.InitFunction) ptr : foreign
-@link.{"godot"}
-libgodot_destroy_godot_instance : fn(instance: ptr) : foreign
 
 linked.host!()
 

@@ -8,11 +8,9 @@ pub class! :: fn(input: Ast) Ast {
 	name := n.str()
 	items := input.items
 	params := [`inst: ptr`, `args: ptr`, `ret: ptr`]
-	path := name.split("::")
-	class_name := path[path.len() - 1]
+	class_name := name.split("::").last() or name
 
 	parent := if input.kind.str() == "struct" do parent_of(items) else do ""
-	dd := `godot.doc_default`
 
 	if parent != "" {
 		reg := ident(name + "_register")
@@ -62,7 +60,7 @@ pub class! :: fn(input: Ast) Ast {
 				sdoc := doc(sub)
 				open := """<member name="{sname}" type="{gt}" setter="set_{sname}" getter="get_{sname}\""""
 				close := """>{sdoc}</member>"""
-				members = `%members + %open + %{default_xml(st, sub, dd)} + %close`
+				members = `%members + %open + %{default_xml(st, sub)} + %close`
 
 				# an embed's own group opens before its first field's
 				groups: []Ast
@@ -160,7 +158,7 @@ pub class! :: fn(input: Ast) Ast {
 					`godot.slot(%aname, %ty)`
 				}
 				signals << `godot.sig(%fname, [%{..sslots}])`
-				ps := params_xml(it, dd)
+				ps := params_xml(it)
 				sd := doc(it)
 				open := """<signal name="{fname}">"""
 				close := """<description>{sd}</description></signal>"""
@@ -235,7 +233,7 @@ pub class! :: fn(input: Ast) Ast {
 				rt := if void do `none` else do parse("." + vtype(it.typ))
 				methods << `godot.method(%fname, %cb, [%{..slots}], %rt, %static)`
 				gt := if void do "void" else do gtype(it.typ)
-				ps := params_xml(it, dd)
+				ps := params_xml(it)
 				md := doc(it)
 
 				q := if static do """ qualifiers="static\"""" else do ""
@@ -364,12 +362,11 @@ pub vtype :: fn(t: Ast) out: string {
 	s := t.str()
 	if s == "float" || s == "f64" || s == "f32" do return "float"
 	if s in [ "int", "i64", "i32", "i16", "i8", "u64", "u32", "u16", "u8" ] do return "int"
-	parts := s.split(".")
-	n := parts[parts.len() - 1]
+	n := leaf(s)
 	if n == "Variant" do return "nil"
-	low := fn(j: int) bool { j < n.len() && n[j] >= 'a' && n[j] <= 'z' }
+	low := fn(j: int) bool { j < n.len() && 'a' <= n[j] <= 'z' }
 	loop i in ..n.len() {
-		up := n[i] >= 'A' && n[i] <= 'Z'
+		up := 'A' <= n[i] <= 'Z'
 		if i > 0 && up && (low(i - 1) || low(i + 1)) do out += "_"
 		out += n[i..i + 1].lower()
 	}
@@ -429,30 +426,33 @@ tag :: fn(s, mark, name: string, rest: fn(string) string = fn(s: string) string 
 
 links :: fn(s: string) out: string {
 	loop part, i in s.split("[") {
-		link := part.split("](")
-		url := link[1..].join("](").split(")")
-		rest := url[1..].join(")")
-		out += if i == 0 do part else if url.len() < 2 do "[" + part else do "[url={url[0]}]{link[0]}[/url]{rest}"
+		out += if i == 0 {
+			part
+		} else if "{text}]({url}){rest}" := part {
+			"[url={url}]{text}[/url]{rest}"
+		} else {
+			"[" + part
+		}
 	}
 	return
 }
 
 ## The `<param>` entries of a method or signal, as a string expression.
-pub params_xml :: fn(f: Ast, dd: Ast) Ast {
+pub params_xml :: fn(f: Ast) Ast {
 	out := `""`
 	loop a, i in args_of(f) {
 		name := a.name.str()
 		ty := gtype(a.typ)
 		open := """<param index="{i}" name="{name}" type="{ty}\""""
-		out = `%out + %open + %{default_xml(a.typ, a, dd)} + " />"`
+		out = `%out + %open + %{default_xml(a.typ, a)} + " />"`
 	}
 	out
 }
 
-## A field's or param's ` default="..."` attribute through `dd`.
-default_xml :: fn(t: Ast, item: Ast, dd: Ast) Ast {
+## A field's or param's ` default="..."` attribute.
+default_xml :: fn(t: Ast, item: Ast) Ast {
 	if item.items.len() == 0 do return `""`
-	`%dd(%{typed(t, item.items[0])})`
+	`godot.doc_default(%{typed(t, item.items[0])})`
 }
 
 ## Default `d` as a `t`, so a bare literal takes the declared type.
@@ -472,8 +472,7 @@ pub args_of :: fn(f: Ast) []Ast {
 
 ## The last segment of a path, `gd.export` -> `export`.
 pub leaf :: fn(s: string) string {
-	parts := s.split(".")
-	parts[parts.len() - 1]
+	s.split(".").last() or s
 }
 
 pub noted :: fn(item: Ast, name: string) bool {

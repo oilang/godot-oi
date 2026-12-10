@@ -149,10 +149,10 @@ struct_block :: fn(s: Native) string {
 	fields := loop field in s.format.split(";") {
 		parts := field.split(" = ")[0].split(" ")
 		typ := ctype(parts[0])
-		fname := parts[parts.len() - 1]
+		fname := parts.last() or ""
 		if fname.starts_with("*") {
 			typ = "ptr"
-			fname = fname[1..fname.len()]
+			fname = fname[1..]
 		}
 		if fname.contains("[") {
 			halves := fname.split("[")

@@ -167,9 +167,9 @@ load :: fn(path: string) Api {
 	}
 }
 
-caps :: fn(c: u8) bool { c >= 'A' && c <= 'Z' }
-low :: fn(c: u8) bool { c >= 'a' && c <= 'z' }
-digit :: fn(c: u8) bool { c >= '0' && c <= '9' }
+caps :: fn(c: u8) bool { 'A' <= c <= 'Z' }
+low :: fn(c: u8) bool { 'a' <= c <= 'z' }
+digit :: fn(c: u8) bool { '0' <= c <= '9' }
 
 ## `AStar2D` to `a_star_2d`.
 snake :: fn(name: string) string {
@@ -233,7 +233,7 @@ plain :: fn(s: string) string {
 		# `[method foo]`, `[Node]` and `[@GlobalScope.x]` name something, `[b]` and `[url=..]` are markup
 		words := tag.split(" ")
 		if words.len() > 1 || caps(tag[0]) || tag[0] == '@' {
-			last := words[words.len() - 1]
+			last := words.last() or ""
 			out += "`{last}`"
 		}
 	}
