@@ -25,7 +25,15 @@ exe name: (build name)
 host name: (exe name)
 	examples/{{name}}/lib/oi --headless --path examples/{{name}} --quit
 
-# merge $LIBGODOT_A, a `library_type=static_library` libgodot, and the module archives scons left in its obj/ into the example's lib/libgodot.a
+# export an example to dist/
+ship name: (exe name)
+	mkdir -p examples/{{name}}/dist && rm -f examples/{{name}}/dist/{{name}}.pck
+	examples/{{name}}/lib/oi --headless --path examples/{{name}} --export-pack Linux dist/{{name}}.pck \
+		|| test -s examples/{{name}}/dist/{{name}}.pck
+	cp examples/{{name}}/lib/oi examples/{{name}}/dist/{{name}}
+	cp "$LIBGODOT_RELEASE" examples/{{name}}/dist/libgodot.so
+
+# create lib/libgodot.a
 archive name:
 	mkdir -p examples/{{name}}/lib && rm -f examples/{{name}}/lib/libgodot.a
 	find "$(dirname "$LIBGODOT_A")/obj" -name "*$(basename "$LIBGODOT_A" | sed 's/^libgodot//')" \
@@ -49,12 +57,18 @@ edit name mode="": (build name)
 
 # diff an example's smoke output, then editor.gd's stdout under the editor, against its expected.txt
 # pass `host` to diff the same through `just host`, then run its frame-stepped `test!`s (needs $LIBGODOT)
+# pass `ship` to diff the shipped game from `just ship`
 test name mode="":
 	{ just run {{name}}; godot --headless --editor --path examples/{{name}} -s res://editor.gd 2>/dev/null; } 2>&1 | just _expect {{name}}
 	if [ "{{mode}}" = host ]; then \
 		{ just host {{name}}; examples/{{name}}/lib/oi --headless --editor --path examples/{{name}} -s res://editor.gd 2>/dev/null; } 2>&1 \
 			| just _expect {{name}}; \
 		{{oi}} test examples/{{name}}/src; \
+	fi
+	if [ "{{mode}}" = ship ]; then \
+		just ship {{name}} && { (cd examples/{{name}}/dist && stdbuf -oL ./{{name}} --headless --quit); \
+			examples/{{name}}/lib/oi --headless --editor --path examples/{{name}} -s res://editor.gd 2>/dev/null; } 2>&1 \
+			| just _expect {{name}}; \
 	fi
 
 # keep stdin's oi:/gd:/WARNING: lines minus `oi: process` and diff them against an example's expected.txt

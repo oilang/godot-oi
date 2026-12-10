@@ -35,12 +35,12 @@ pub host! :: fn() Ast {
 ## Set in the host's own copy of the module, so `setup` can tell it from the project's `.so` loaded alongside.
 hosting := false
 
-## libgodot's two entry points, off `$LIBGODOT` through `load`.
+## libgodot's two entry points, loaded through `load` or linked in.
 pub Lib :: struct { pub create: CreateGodot, pub destroy: DestroyGodot }
 
-## Load `$LIBGODOT`, else `libgodot.so` off the library path.
+## Load `$LIBGODOT`, else the `libgodot.so` beside the executable, where a shipped game keeps it.
 pub load :: fn() Lib {
-	path := os.env("LIBGODOT") or "libgodot.so"
+	path := os.env("LIBGODOT") or "$ORIGIN/libgodot.so"
 	lib := unsafe dlopen(path.cstr(), 2)
 	if lib.is_null() {
 		eprint("oi: cannot load {path}: {unsafe dlerror().str()}")
