@@ -10,7 +10,7 @@ libgodot.host!()
 OiNode :: struct {
 	Node,
 	## Frames processed so far.
-	frames: u64 @export,
+	frames: u64 @export @experimental,
 	speed: f64 = 1.0 @export.{ .range, "0,10,0.5" },
 	scene: PackedScene @export,
 	taken: i64,
@@ -18,6 +18,7 @@ OiNode :: struct {
 
 ## How an `OiNode` moves.
 @constant.{ "OiNode" }
+@deprecated
 Mode :: enum { slow, fast = 4 }
 
 @class!
@@ -126,10 +127,14 @@ OiNode :< {
 	}
 
 	## Adds `a` and `b`.
+	##
+	## > [!TIP]
+	## > A typed `OiNode` takes the ptrcall path.
 	@func
 	add :: fn(self; a, b: i64) i64 { a + b }
 
 	@func
+	@deprecated.{ "Use [method add] twice." }
 	add4 :: fn(self; a, b, c, d: i64) i64 { a + b + c + d }
 
 	## Takes no `self`, so scripts call it on the class, `OiNode.twice(4)`.

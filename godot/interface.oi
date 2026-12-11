@@ -24,10 +24,10 @@ GetFromType :: @c fn(variant_type: i32) ptr
 GetToType :: @c fn(variant_type: i32) ptr
 
 ## GDExtensionVariantFromTypeConstructorFunc
-FromType :: @c fn(variant: ptr, value: ptr)
+FromType :: @c fn(variant, value: ptr)
 
 ## GDExtensionTypeFromVariantConstructorFunc
-ToType :: @c fn(value: ptr, variant: ptr)
+ToType :: @c fn(value, variant: ptr)
 
 ## GDExtensionInterfaceVariantGetType
 VariantGetType :: @c fn(variant: ptr) i32
@@ -36,37 +36,37 @@ VariantGetType :: @c fn(variant: ptr) i32
 VariantDestroy :: @c fn(variant: ptr)
 
 ## GDExtensionInterfaceVariantNewCopy
-VariantNewCopy :: @c fn(dest: ptr, src: ptr)
+VariantNewCopy :: @c fn(dest, src: ptr)
 
 ## GDExtensionInterfaceVariantCanConvertStrict
 CanConvert :: @c fn(from: i32, to: i32) b8
 
 ## GDExtensionInterfaceVariantStringify
-VariantStringify :: @c fn(variant: ptr, out: ptr)
+VariantStringify :: @c fn(variant, out: ptr)
 
-## GDExtensionInterfaceStringNewWithUtf8CharsAndLen
-NewString :: @c fn(dest: ptr, contents: ptr, size: i64)
+## GDExtensionInterfaceStringNewWithUtf8CharsAndLen2
+NewString :: @c fn(dest, contents: ptr, size: i64) i64
 
 ## GDExtensionInterfaceStringToUtf8Chars
-StringUtf8 :: @c fn(string: ptr, text: ptr, max: i64) i64
+StringUtf8 :: @c fn(string, text: ptr, max: i64) i64
 
 ## GDExtensionInterfaceClassdbRegisterExtensionClass6
-RegisterClass :: @c fn(library: ptr, name: ptr, parent: ptr, info: ptr)
+RegisterClass :: @c fn(library, name, parent, info: ptr)
 
 ## GDExtensionInterfaceClassdbUnregisterExtensionClass
-UnregisterClass :: @c fn(library: ptr, name: ptr)
+UnregisterClass :: @c fn(library, name: ptr)
 
 ## GDExtensionInterfaceClassdbRegisterExtensionClassMethod
-RegisterMethod :: @c fn(library: ptr, name: ptr, info: ptr)
+RegisterMethod :: @c fn(library, name, info: ptr)
 
 ## GDExtensionInterfaceClassdbRegisterExtensionClassProperty
-RegisterProperty :: @c fn(library: ptr, name: ptr, info: ptr, setter: ptr, getter: ptr)
+RegisterProperty :: @c fn(library, name, info, setter, getter: ptr)
 
 ## GDExtensionInterfaceClassdbRegisterExtensionClassPropertyGroup, and its Subgroup twin
 RegisterGroup :: @c fn(library, class, name, prefix: ptr)
 
 ## GDExtensionInterfaceClassdbRegisterExtensionClassSignal
-RegisterSignal :: @c fn(library: ptr, name: ptr, signal: ptr, args: ptr, argc: i64)
+RegisterSignal :: @c fn(library, name, signal, args: ptr, argc: i64)
 
 ## GDExtensionInterfaceClassdbRegisterExtensionClassIntegerConstant
 RegisterConstant :: @c fn(library, class, enum_name, name: ptr, value: i64, bitfield: b8)
@@ -75,7 +75,7 @@ RegisterConstant :: @c fn(library, class, enum_name, name: ptr, value: i64, bitf
 ConstructObject :: @c fn(name: ptr) ptr
 
 ## GDExtensionInterfaceObjectSetInstance
-SetInstance :: @c fn(object: ptr, name: ptr, instance: ptr)
+SetInstance :: @c fn(object, name, instance: ptr)
 
 ## GDExtensionInterfaceObjectSetInstanceBinding
 SetBinding :: @c fn(object, token, binding, callbacks: ptr)
@@ -90,13 +90,13 @@ FreeBinding :: @c fn(object, token: ptr)
 RegisterVirtualMethod :: @c fn(library, name, info: ptr)
 
 ## GDExtensionInterfaceClassdbGetMethodBind
-GetMethodBind :: @c fn(class: ptr, method: ptr, hash: i64) ptr
+GetMethodBind :: @c fn(class, method: ptr, hash: i64) ptr
 
 ## GDExtensionInterfaceObjectMethodBindCall
-MethodBindCall :: @c fn(bind: ptr, object: ptr, args: ptr, argc: i64, ret: ptr, err: ptr)
+MethodBindCall :: @c fn(bind, object, args: ptr, argc: i64, ret, err: ptr)
 
 ## GDExtensionInterfaceObjectMethodBindPtrcall
-MethodBindPtrcall :: @c fn(bind: ptr, object: ptr, args: ptr, ret: ptr)
+MethodBindPtrcall :: @c fn(bind, object, args, ret: ptr)
 
 ## GDExtensionInterfaceGlobalGetSingleton
 GetSingleton :: @c fn(name: ptr) ptr
@@ -108,10 +108,10 @@ RefGetObject :: @c fn(ref: ptr) ptr
 ObjectDestroy :: @c fn(object: ptr)
 
 ## GDExtensionInterfaceCallableCustomCreate2
-CallableCustomCreate2 :: @c fn(out: ptr, info: ptr)
+CallableCustomCreate2 :: @c fn(out, info: ptr)
 
 ## GDExtensionCallableCustomCall
-CallableCustomCall :: @c fn(userdata: ptr, args: ptr, argc: i64, ret: ptr, err: ptr)
+CallableCustomCall :: @c fn(userdata, args: ptr, argc: i64, ret, err: ptr)
 
 ## GDExtensionCallableCustomFree
 CallableCustomFree :: @c fn(userdata: ptr)

@@ -266,7 +266,7 @@ pub dispose[T] :: fn(move x: T) {}
 pub put_string :: fn(valid: ptr, out: ptr, s: string) {
 	unsafe valid.write(u8.(1))
 	gd.drop_string(out)
-	gd.new_string(out, s.ptr, i64.(s.len()))
+	_ := gd.new_string(out, s.ptr, i64.(s.len()))
 }
 
 ## Resolve `path` against the object, for `@godot.onready` fields.
@@ -295,8 +295,8 @@ type_at :: fn(table: ptr, n: int) Type {
 
 Godot :< {
 	pub register :: fn(
-		self; name: cstr, parent: cstr, state: usize, tool: bool, virtuals: []Method, own: []Method, props: []Property,
-		signals: []Sig, init: OnInit, onready: OnInit, dispose: OnInit, notification: ptr, to_string: ptr,
+		self; name: cstr, parent: cstr, state: usize, tool, abstract: bool, virtuals: []Method, own: []Method,
+		props: []Property, signals: []Sig, init: OnInit, onready: OnInit, dispose: OnInit, notification: ptr, to_string: ptr,
 	) {
 		methods: []Method
 		methods << own
@@ -327,6 +327,7 @@ Godot :< {
 		c := unsafe class.read[Class]()
 		info := unsafe malloc(Info.size)
 		unsafe info.write(Info.{
+			is_abstract = abstract,
 			is_exposed = true,
 			is_runtime = !tool,
 			notification = notification, to_string = to_string,

@@ -31,6 +31,7 @@ oi: refcount object 1 2 1
 oi: refcount new 1
 gd: can_instantiate true is_node true
 gd: is_node2d true
+gd: abstract true false
 oi: hello
 gd: add 3
 gd: typed add 7

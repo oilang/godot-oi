@@ -1,0 +1,13 @@
+gd :: use godot
+
+## A base for scripts to extend.
+##
+## > [!NOTE]
+## > Abstract, so `ClassDB` cannot instantiate it.
+@gd.class!
+@gd.abstract
+@gd.experimental.{ "Shape may change." }
+OiBase :: struct { gd.Node }
+
+@gd.class!
+OiBase :< {}

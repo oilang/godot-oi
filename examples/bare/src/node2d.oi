@@ -20,6 +20,7 @@ Stats :: struct { armor: i64 = 2, reach: float = 1.5 @gd.subgroup.{ "Range", "re
 OiNode2D :< {
 	## Caps `hp`.
 	@gd.constant
+	@gd.experimental.{ "May scale with level." }
 	MAX_HP :: 9
 
 	ready :: fn(mut self) {
@@ -97,7 +98,7 @@ OiNode2D :< {
 	@gd.func
 	hp_of :: fn(self; other: OiNode2D) i64 do other.hp
 
-	@gd.signal
+	@gd.signal @gd.deprecated
 	hit :: fn(self; damage: i64) {}
 
 	notification :: fn(mut self; what: i64) {

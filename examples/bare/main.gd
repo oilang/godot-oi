@@ -9,6 +9,7 @@ func _ready() -> void:
 		ClassDB.is_parent_class("OiNode", "Node"),
 	)
 	print("gd: is_node2d ", ClassDB.is_parent_class("OiNode2D", "Node2D"))
+	print("gd: abstract ", ClassDB.class_exists("OiBase"), " ", ClassDB.can_instantiate("OiBase"))
 
 	$OiNode.hello()
 	print("gd: add ", $OiNode.add(1, 2))

@@ -16,6 +16,7 @@ pub class! :: fn(input: Ast) Ast {
 		reg := ident(name + "_register")
 		on := ident(name + "_onready")
 		tool := noted(input, "tool")
+		abstract := noted(input, "abstract")
 		xml := ident("{name}_xml")
 		props: []Ast
 		members := `""`
@@ -58,7 +59,7 @@ pub class! :: fn(input: Ast) Ast {
 
 				gt := gtype(st)
 				sdoc := doc(sub)
-				open := """<member name="{sname}" type="{gt}" setter="set_{sname}" getter="get_{sname}\""""
+				open := """<member name="{sname}" type="{gt}" setter="set_{sname}" getter="get_{sname}"{status(sub)}"""
 				close := """>{sdoc}</member>"""
 				members = `%members + %open + %{default_xml(st, sub)} + %close`
 
@@ -88,8 +89,8 @@ pub class! :: fn(input: Ast) Ast {
 		paras := doc(input).split("\n\n")
 		brief := paras[0]
 		rest := paras[1..].join("\n\n")
-		head := """<class name="{class_name}" inherits="{parent}"><brief_description>{brief}</brief_description>"""
-		head += "<description>{rest}</description><members>"
+		head := """<class name="{class_name}" inherits="{parent}"{status(input)}>"""
+		head += "<brief_description>{brief}</brief_description><description>{rest}</description><members>"
 
 		`@class %input
 		## The class's doc XML up to its methods, which the fill's `_help` appends.
@@ -103,16 +104,18 @@ pub class! :: fn(input: Ast) Ast {
 
 		%reg :: fn(virtuals: []godot.Method, methods: []godot.Method, signals: []godot.Sig, notify: ptr, show: ptr) {
 			props: []godot.Property = [%{..props}]
-			godot.gd.register(%class_name, %parent, %n.size, %tool, virtuals, methods, props, signals, fn(%{params[0]}) {
-				p := godot.payload(inst)
-				unsafe p.write(%n.{})
-				unsafe %n.(p).object = godot.object(inst)
-			}, %on, fn(%{params[0]}) {
-				p := godot.payload(inst)
-				# the parent handle is borrowed, so a RefCounted one must not unreference itself mid-free
-				unsafe %n.(p).object = ptr.(0)
-				godot.dispose(unsafe %n.(p))
-			}, notify, show)
+			godot.gd.register(
+				%class_name, %parent, %n.size, %tool, %abstract, virtuals, methods, props, signals, fn(%{params[0]}) {
+					p := godot.payload(inst)
+					unsafe p.write(%n.{})
+					unsafe %n.(p).object = godot.object(inst)
+				}, %on, fn(%{params[0]}) {
+					p := godot.payload(inst)
+					# the parent handle is borrowed, so a RefCounted one must not unreference itself mid-free
+					unsafe %n.(p).object = ptr.(0)
+					godot.dispose(unsafe %n.(p))
+				}, notify, show,
+			)
 		}`
 	} else {
 		cls := ident("{name}_class")
@@ -147,7 +150,8 @@ pub class! :: fn(input: Ast) Ast {
 				c := it.name
 				consts << `godot.gd.constant(%class_name, "", %fname, i64.(%n.%c), false)`
 				cd := doc(it)
-				cdocs = `%cdocs + godot.doc_constant(%fname, i64.(%n.%c), "", false, %cd)`
+				cs := status(it)
+				cdocs = `%cdocs + godot.doc_constant(%fname, i64.(%n.%c), "", false, %cs, %cd)`
 				continue
 			}
 
@@ -160,7 +164,7 @@ pub class! :: fn(input: Ast) Ast {
 				signals << `godot.sig(%fname, [%{..sslots}])`
 				ps := params_xml(it)
 				sd := doc(it)
-				open := """<signal name="{fname}">"""
+				open := """<signal name="{fname}"{status(it)}>"""
 				close := """<description>{sd}</description></signal>"""
 				sdocs = `%sdocs + %open + %ps + %close`
 				continue
@@ -240,12 +244,12 @@ pub class! :: fn(input: Ast) Ast {
 				ret := """<return type="{gt}" />"""
 				desc := """<description>{md}</description></method>"""
 				rest := `%ret + %ps + %desc`
-				open := """<method name="{fname}"{q}>"""
+				open := """<method name="{fname}"{q}{status(it)}>"""
 				mdocs = `%mdocs + %open + %rest`
 
 				if scripted {
 					methods << `godot.script_virtual(%vname, [%{..slots}], %rt)`
-					vopen := """<method name="{vname}" qualifiers="virtual">"""
+					vopen := """<method name="{vname}" qualifiers="virtual"{status(it)}>"""
 					mdocs = `%mdocs + %vopen + %rest`
 					o := ident(vname)
 					names := loop a in args_of(it) do ident(a.name.str())
@@ -275,11 +279,12 @@ pub class! :: fn(input: Ast) Ast {
 			en := e.name
 			group := en.str()
 			bits := args.any { $.str() == "bitfield = true" }
+			es := status(e)
 			loop v in e.items {
 				up := v.str().upper()
 				value := if bits do `1 << i64.(%en.%v)` else do `i64.(%en.%v)`
 				consts << `godot.gd.constant(%class_name, %group, %up, %value, %bits)`
-				cdocs = `%cdocs + godot.doc_constant(%up, %value, %group, %bits, "")`
+				cdocs = `%cdocs + godot.doc_constant(%up, %value, %group, %bits, %es, "")`
 			}
 		}
 
@@ -338,8 +343,16 @@ pub signal :: ()
 ## Marks a fn in a fill as a private helper: neither a virtual nor a method.
 pub hidden :: ()
 
-## Marks a class struct as a tool, run in the editor too, like GDScript's `@tool`.
+## Marks a class struct as `@tool`.
 pub tool :: ()
+
+## Marks a class struct as `@abstract`.
+pub abstract :: ()
+
+## Flags a class, method, exported field, signal, or constant in the editor help, `.{ "Use x instead." }`.
+pub deprecated :: struct { message: string }
+## Spelled like `deprecated`.
+pub experimental :: struct { message: string }
 
 ## Registers an enum's values as constants of a class, `.{ "Player" }`, as bit flags with `bitfield = true`.
 pub constant :: struct { class: string, bitfield: bool }
@@ -389,16 +402,24 @@ pub doc :: fn(item: Ast) string {
 	paras: []string = []
 	cur := ""
 	fence := false
+	alert := ""
 
 	loop line in item.doc.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").split("\n") {
 		t := line.trim()
+		if t.starts_with("&gt;") do t = t[4..].trim()
 		mark := t.starts_with("```")
+
+		kind := ""
+		if "[!{k}]" := t do kind = k.lower()
+		if kind == "caution" do kind = "warning"
+
 		if fence && !mark {
 			cur += "\n" + line
-		} else if fence || mark || t == "" || t.starts_with("# ") {
-			if fence do paras << "[codeblock]{cur}\n[/codeblock]" else if cur != "" do paras << spans(cur.trim())
+		} else if fence || mark || t == "" || t.starts_with("# ") || kind in ["note", "tip", "important", "warning"] {
+			if fence do paras << "[codeblock]{cur}\n[/codeblock]" else if cur != "" do paras << para(cur, alert)
 			if t.starts_with("# ") do paras << "[b]{spans(t[2..])}[/b]"
 			cur = ""
+			alert = kind
 			fence = !fence && mark
 		} else if t.starts_with("- ") || t.starts_with("* ") {
 			cur += "\n• " + t[2..]
@@ -407,8 +428,25 @@ pub doc :: fn(item: Ast) string {
 		}
 	}
 
-	if cur != "" do paras << spans(cur.trim())
+	if cur != "" do paras << para(cur, alert)
 	paras.join("\n\n")
+}
+
+## A paragraph's BBCode, wrapped in its admonition tag unless `alert` is empty.
+para :: fn(cur, alert: string) string {
+	if alert == "" do spans(cur.trim()) else do "[{alert}]{spans(cur.trim())}[/{alert}]"
+}
+
+## ` deprecated="msg"` and ` experimental="msg"` off an item's notes, for its doc XML tag.
+status :: fn(item: Ast) out: string {
+	loop k in ["deprecated", "experimental"] {
+		if !noted(item, k) do continue
+		msg := ""
+		loop m in note(item, k) do msg = m.str()
+		msg = msg.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+		out += """ {k}="{spans(msg)}\""""
+	}
+	return
 }
 
 ## `code`, and outside it [text](url), **bold**, and *italic*. A bare `[Node]` is already a class link.
